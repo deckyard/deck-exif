@@ -9,6 +9,8 @@ a [Jennifer](https://jennifer-lang.dev/) program: every IFD, all twelve field
 types, the thumbnail, GPS and date readers. Writing replaces only the EXIF
 segment or chunk; every other byte of the image stays as it was.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 **[Documentation](https://deckyard.github.io/deck-exif/)**
 
 ## Install
