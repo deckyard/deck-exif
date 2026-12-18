@@ -47,8 +47,10 @@ def fix as time.Time init exif.gpsTime($e);           # UTC
 ```
 
 EXIF date and time tags are the camera's local time. `dateTime` uses the
-`OffsetTimeOriginal` (or `OffsetTime`, `OffsetTimeDigitized`) tag when the
-image has one, and the zone you pass otherwise.
+offset tag that matches the one read (`OffsetTimeOriginal` for
+`DateTimeOriginal`, `OffsetTimeDigitized` for `DateTimeDigitized`,
+`OffsetTime` for `DateTime`) when the image has it, and the zone you pass
+otherwise.
 
 ## Changing
 
