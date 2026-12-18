@@ -101,10 +101,10 @@ Not in scope:
   degrees and altitude), `gpsTime` (UTC by definition), `dateTime` (the
   `OffsetTime*` tag when the image has one, else the zone the caller passes:
   the deck never guesses a camera's zone), `setGps`.
-- **Integer writing in one place.** `binary` has readers but no writers yet
-  (roadmap M29.54); `uintBytes` in `core.j` shifts and masks, and is the one
-  function to switch to the builtin. Floats are encoded by `floatBits`
-  (IEEE 754, round half to even) for the same reason.
+- **Integer writing in one place.** `uintBytes` in `core.j` shifts and masks,
+  and is the one function to switch to `binary.fromUint` (M29.54, available at the
+  floor). Floats are encoded by `floatBits` (IEEE 754, round half to
+  even), which `binary.fromFloat` could replace the same way.
 - **Files are replaced atomically.** `writeFile` and `stripFile` write a
   temporary file beside the target and rename it over, so a crash never
   leaves half an image. A symlinked target becomes a regular file, and the
@@ -200,6 +200,8 @@ default cap with `"limit"`, so the deck never writes what it cannot read.
 
 ## Dependencies on the interpreter
 
-Floor `>=0.28.0` (the calls 0.29.0 removes are replaced by their 0.28.0 forms): `binary.readUint` / `readInts` / `readFloats` /
-`indexOf`, `crc`, thrown structs keeping their identity. Runs on the default
-binary; `jennifer-tiny` is not declared.
+Floor `>=0.29.0`, for the declared return types of the exported functions;
+`time.unixMilliseconds` in the tests needs 0.28.0. The code uses
+`binary.readUint` / `readInts` / `readFloats` / `indexOf`, `crc` and thrown
+structs keeping their identity. Runs on the default binary; `jennifer-tiny` is
+not declared.
