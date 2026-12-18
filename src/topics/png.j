@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - PNG: the eXIf chunk.
 # Spliced into exif.j via include - not a standalone module.
@@ -41,7 +41,8 @@ func pngLocate(data as bytes) {
             if ($seg.found) {
                 failAt("PNG: a second eXIf chunk", $pos);
             }
-            if (crc.compute("crc32", $data[$pos + 4..$pos + 8 + $length]) != $data[$end - 4..$end]) {
+            if (crc.compute("crc32", $data[$pos + 4..$pos + 8 + $length]) !=
+                $data[$end - 4..$end]) {
                 failAt("PNG: the eXIf chunk's CRC does not match", $end - 4);
             }
             $seg.found = true;

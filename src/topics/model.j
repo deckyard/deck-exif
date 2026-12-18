@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - the model (Exif, Entry, Value), entry lookup and the setters.
 # Spliced into exif.j via include - not a standalone module.
@@ -56,7 +56,8 @@ export def struct Entry {
  * The EXIF metadata of one image.
  *
  * @field order {string} the byte order, `"le"` (`II`) or `"be"` (`MM`); `write` keeps it
- * @field entries {list of Entry} every tag of every IFD, without the IFD pointers and thumbnail location, which the writer computes
+ * @field entries {list of Entry} every tag of every IFD, without the IFD pointers and thumbnail
+ *   location, which the writer computes
  * @field thumbnail {bytes} the JPEG thumbnail of IFD1, empty when there is none
  */
 export def struct Exif {
@@ -74,7 +75,7 @@ export def struct Exif {
  * @example
  *   def e as exif.Exif init exif.setText(exif.empty("le"), "Artist", "Ada");
  */
-export func empty(order as string) {
+export func empty(order as string) as Exif {
     checkOrder($order);
     def none as bytes;
     return Exif{order: $order, entries: [], thumbnail: $none};
@@ -183,7 +184,8 @@ func label(ifd as string, id as int) {
  * Check an entry the writer is about to write.
  *
  * @param e {Entry} the entry
- * @throws {ExifError} for an unknown IFD or type, a structural tag, a value of the wrong variant, a count that disagrees with the value, or a value out of range
+ * @throws {ExifError} for an unknown IFD or type, a structural tag, a value of the wrong variant, a
+ *   count that disagrees with the value, or a value out of range
  */
 func checkEntry(e as Entry) {
     checkIfd($e.ifd);
@@ -197,7 +199,8 @@ func checkEntry(e as Entry) {
     if ($e.tag == TAG_STRIP_OFFSETS or $e.tag == TAG_TILE_OFFSETS) {
         if ($e.ifd == IFD1) {
             fail($what +
-                " points at an uncompressed thumbnail the writer does not carry; use removeThumbnail");
+                " points at an uncompressed thumbnail the writer does not carry; use " +
+                "removeThumbnail");
         }
         fail($what + " points at image data the writer does not carry; remove the tag");
     }
@@ -250,9 +253,10 @@ func checkEntry(e as Entry) {
  * @return {Entry} the entry, `count` filled in
  * @throws {ExifError} for an unknown tag, a structural tag, or a value that does not fit the type
  * @example
- *   def e as exif.Entry init exif.makeEntry("exif:0xA460", exif.TYPE_SHORT, exif.Value.Ints{values: [1]});
+ *   def e as exif.Entry init
+ *       exif.makeEntry("exif:0xA460", exif.TYPE_SHORT, exif.Value.Ints{values: [1]});
  */
-export func makeEntry(tag as string, type as int, value as Value) {
+export func makeEntry(tag as string, type as int, value as Value) as Entry {
     def ref as TagRef init resolve($tag);
     def e as Entry init Entry{
         ifd: $ref.ifd,
@@ -292,7 +296,7 @@ func indexOf(x as Exif, ifd as string, id as int) {
  * @return {bool} true when present
  * @throws {ExifError} for an unknown tag name
  */
-export func has(x as Exif, tag as string) {
+export func has(x as Exif, tag as string) as bool {
     def ref as TagRef init resolve($tag);
     return indexOf($x, $ref.ifd, $ref.id) >= 0;
 }
@@ -305,7 +309,7 @@ export func has(x as Exif, tag as string) {
  * @return {Entry} the entry
  * @throws {ExifError} when the tag is absent or unknown
  */
-export func get(x as Exif, tag as string) {
+export func get(x as Exif, tag as string) as Entry {
     def ref as TagRef init resolve($tag);
     def i as int init indexOf($x, $ref.ifd, $ref.id);
     if ($i < 0) {
@@ -324,7 +328,7 @@ export func get(x as Exif, tag as string) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} when the entry does not check out (see `makeEntry`)
  */
-export func set(x as Exif, entry as Entry) {
+export func set(x as Exif, entry as Entry) as Exif {
     checkEntry($entry);
     def i as int init indexOf($x, $entry.ifd, $entry.tag);
     if ($i >= 0) {
@@ -380,7 +384,7 @@ func isAfter(e as Entry, rank as int, tag as int) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} for an unknown tag name
  */
-export func remove(x as Exif, tag as string) {
+export func remove(x as Exif, tag as string) as Exif {
     def ref as TagRef init resolve($tag);
     def i as int init indexOf($x, $ref.ifd, $ref.id);
     if ($i >= 0) {
@@ -419,7 +423,7 @@ func dropIfd(x as Exif, ifd as string) {
  * @param x {Exif} the metadata
  * @return {Exif} the metadata without GPS entries
  */
-export func removeGps(x as Exif) {
+export func removeGps(x as Exif) as Exif {
     return dropIfd($x, IFD_GPS);
 }
 
@@ -429,7 +433,7 @@ export func removeGps(x as Exif) {
  * @param x {Exif} the metadata
  * @return {Exif} the metadata without IFD1
  */
-export func removeThumbnail(x as Exif) {
+export func removeThumbnail(x as Exif) as Exif {
     def none as bytes;
     $x.thumbnail = $none;
     return dropIfd($x, IFD1);
@@ -444,7 +448,7 @@ export func removeThumbnail(x as Exif) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} when the bytes are not a JPEG
  */
-export func setThumbnail(x as Exif, jpeg as bytes) {
+export func setThumbnail(x as Exif, jpeg as bytes) as Exif {
     if (len($jpeg) < 4 or $jpeg[0] != 0xFF or $jpeg[1] != 0xD8) {
         fail("a thumbnail must be a JPEG image");
     }
@@ -496,7 +500,7 @@ func refFor(tag as string, allowed as list of int, setter as string) {
  * @example
  *   $e = exif.setText($e, "Copyright", "(C) 2026 Ada");
  */
-export func setText(x as Exif, tag as string, text as string) {
+export func setText(x as Exif, tag as string, text as string) as Exif {
     def ref as TagRef init refFor($tag, [TYPE_ASCII], "setText");
     if (strings.contains($text, "\0")) {
         fail("setText: the text holds a NUL character");
@@ -524,7 +528,7 @@ export func setText(x as Exif, tag as string, text as string) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} for a tag that is not an integer, or a value out of its range
  */
-export func setInts(x as Exif, tag as string, values as list of int) {
+export func setInts(x as Exif, tag as string, values as list of int) as Exif {
     def ref as TagRef init refFor($tag, [0, 1, 3, 4, 6, 8, 9], "setInts");
     def type as int init $ref.type;
     if ($type == TYPE_SHORT_OR_LONG) {
@@ -555,7 +559,7 @@ export func setInts(x as Exif, tag as string, values as list of int) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} for a tag of another type, or a part out of range
  */
-export func setRationals(x as Exif, tag as string, values as list of Rational) {
+export func setRationals(x as Exif, tag as string, values as list of Rational) as Exif {
     def ref as TagRef init refFor($tag, [TYPE_RATIONAL, TYPE_SRATIONAL], "setRationals");
     return set(
         $x,
@@ -577,7 +581,7 @@ export func setRationals(x as Exif, tag as string, values as list of Rational) {
  * @return {Exif} the changed metadata
  * @throws {ExifError} for a tag of another type
  */
-export func setRaw(x as Exif, tag as string, data as bytes) {
+export func setRaw(x as Exif, tag as string, data as bytes) as Exif {
     def ref as TagRef init refFor($tag, [TYPE_UNDEFINED], "setRaw");
     return set(
         $x,
@@ -598,7 +602,7 @@ export func setRaw(x as Exif, tag as string, data as bytes) {
  * @return {string} the text
  * @throws {ExifError} when the tag is absent, not `ASCII`, or not valid UTF-8
  */
-export func text(x as Exif, tag as string) {
+export func text(x as Exif, tag as string) as string {
     def e as Entry init get($x, $tag);
     match ($e.value) {
         when Ascii(p) { return asciiText($p.data, label($e.ifd, $e.tag)); }
@@ -637,7 +641,7 @@ func asciiText(data as bytes, what as string) {
  * @return {list of int} the values
  * @throws {ExifError} when the tag is absent or not an integer type
  */
-export func ints(x as Exif, tag as string) {
+export func ints(x as Exif, tag as string) as list of int {
     def e as Entry init get($x, $tag);
     match ($e.value) {
         when Ints(p) { return $p.values; }
@@ -656,12 +660,13 @@ export func ints(x as Exif, tag as string) {
  * @return {list of Rational} the values
  * @throws {ExifError} when the tag is absent or of another type
  */
-export func rationals(x as Exif, tag as string) {
+export func rationals(x as Exif, tag as string) as list of Rational {
     def e as Entry init get($x, $tag);
     match ($e.value) {
         when Rationals(p) { return $p.values; }
         else {
-            fail(label($e.ifd, $e.tag) + " is not rational (type " + convert.toString($e.type) + ")");
+            fail(label($e.ifd, $e.tag) + " is not rational (type " + convert.toString($e.type) +
+                ")");
         }
     }
 }
@@ -689,7 +694,7 @@ func ratio(r as Rational, what as string) {
  * @return {list of float} the values
  * @throws {ExifError} when the tag is absent, not numeric, or a rational has a zero denominator
  */
-export func floats(x as Exif, tag as string) {
+export func floats(x as Exif, tag as string) as list of float {
     def e as Entry init get($x, $tag);
     def what as string init label($e.ifd, $e.tag);
     def out as list of float init [];
@@ -719,7 +724,7 @@ export func floats(x as Exif, tag as string) {
  * @return {bytes} the bytes
  * @throws {ExifError} when the tag is absent or wider than a byte
  */
-export func raw(x as Exif, tag as string) {
+export func raw(x as Exif, tag as string) as bytes {
     def e as Entry init get($x, $tag);
     match ($e.value) {
         when Ascii(p) { return $p.data; }

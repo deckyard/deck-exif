@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - test fixtures: small images and a TIFF builder that is independent
 # of the deck's writer. Included by core_test.j; every later overlay uses it.
 
 # 3x2 lossy WebP (VP8), made by ImageMagick 7.1: magick -size 3x2 xc:red s.webp
-def const WEBP_LOSSY_BASE64 as string init "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoDAAIAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=";
+def const WEBP_LOSSY_BASE64 as string init "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoDAAIAAgA0JaACdLoB+" +
+    "AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=";
 
 # 3x2 lossless WebP (VP8L) without alpha: -define webp:lossless=true
 def const WEBP_LOSSLESS_BASE64 as string init "UklGRhwAAABXRUJQVlA4TA8AAAAvAkAAAAcQ/Y/+ByKi/wEA";

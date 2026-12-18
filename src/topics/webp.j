@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - WebP: the EXIF chunk of the extended (VP8X) format.
 # Spliced into exif.j via include - not a standalone module.
@@ -15,8 +15,10 @@ def const WEBP_ALPHA_FLAG as int init 0x10;
  * Find the `EXIF` chunk of a WebP: walk the RIFF chunks.
  *
  * @param data {bytes} the image, starting `RIFF....WEBP`
- * @return {Segment} where the chunk is; `insertAt` is the first `XMP ` chunk or the end; `extended` tells a `VP8X` file
- * @throws {ExifError} for a malformed RIFF structure, two `EXIF` chunks, or a chunk and `VP8X` flag that disagree
+ * @return {Segment} where the chunk is; `insertAt` is the first `XMP ` chunk or the end; `extended`
+ *   tells a `VP8X` file
+ * @throws {ExifError} for a malformed RIFF structure, two `EXIF` chunks, or a chunk and `VP8X` flag
+ *   that disagree
  */
 func webpLocate(data as bytes) {
     def n as int init len($data);

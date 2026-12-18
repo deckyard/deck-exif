@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - IFD names, field types and the tag table.
 # Spliced into exif.j via include - not a standalone module.
@@ -301,7 +301,7 @@ func typeSize(type as int) {
  * @example
  *   exif.tagName(exif.IFD_GPS, 2);   # "GPSLatitude"
  */
-export func tagName(ifd as string, tag as int) {
+export func tagName(ifd as string, tag as int) as string {
     checkIfd($ifd);
     def group as string init groupOf($ifd);
     for (def t in TAGS) {

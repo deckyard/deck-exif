@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - whole images: detect the container, read, write and strip EXIF,
 # and the file helpers.
@@ -71,7 +71,7 @@ func cut(data as bytes, seg as Segment, piece as bytes) {
  * @return {string} `"jpeg"`, `"png"` or `"webp"`
  * @throws {ExifError} for anything else
  */
-export func format(data as bytes) {
+export func format(data as bytes) as string {
     if (len($data) >= 3 and $data[0] == 0xFF and $data[1] == 0xD8 and $data[2] == 0xFF) {
         return "jpeg";
     }
@@ -129,7 +129,7 @@ func replace(data as bytes, payload as bytes) {
  * @return {bool} true when it has an EXIF segment or chunk
  * @throws {ExifError} for an unknown or malformed container
  */
-export func hasExif(data as bytes) {
+export func hasExif(data as bytes) as bool {
     return locate($data, format($data)).found;
 }
 
@@ -139,13 +139,14 @@ export func hasExif(data as bytes) {
  *
  * @param data {bytes} a JPEG, PNG or WebP image
  * @return {Exif} the metadata
- * @throws {ExifError} kind "exif" for an unknown or malformed image or EXIF, `offset` counted in `data`
+ * @throws {ExifError} kind "exif" for an unknown or malformed image or EXIF, `offset` counted in
+ *   `data`
  * @throws {Error} kind "limit" when a default cap is reached
  * @example
  *   def e as exif.Exif init exif.read(fs.readBytes("photo.jpg"));
  *   io.printf("%s\n", exif.text($e, "Model"));
  */
-export func read(data as bytes) {
+export func read(data as bytes) as Exif {
     return readWith($data, Options{maxBytes: 0, maxEntries: 0, maxValueBytes: 0});
 }
 
@@ -158,7 +159,7 @@ export func read(data as bytes) {
  * @throws {ExifError} kind "exif" for a malformed image or EXIF, or a bad option
  * @throws {Error} kind "limit" when a cap is reached
  */
-export func readWith(data as bytes, options as Options) {
+export func readWith(data as bytes, options as Options) as Exif {
     capsOf($options);
     def seg as Segment init locate($data, format($data));
     if (not $seg.found) {
@@ -175,7 +176,7 @@ export func readWith(data as bytes, options as Options) {
  * @throws {ExifError} kind "exif" as `read`
  * @throws {Error} the `fs` error when the file cannot be read
  */
-export func readFile(path as string) {
+export func readFile(path as string) as Exif {
     return read(fs.readBytes($path));
 }
 
@@ -186,13 +187,15 @@ export func readFile(path as string) {
  * @param data {bytes} a JPEG, PNG or WebP image
  * @param x {Exif} the metadata to write
  * @return {bytes} the new image
- * @throws {ExifError} for a malformed image, an entry that does not check out, or a payload too large for the container
- * @throws {Error} kind "limit" for metadata over a default cap of `read`, which could not read it back
+ * @throws {ExifError} for a malformed image, an entry that does not check out, or a payload too
+ *   large for the container
+ * @throws {Error} kind "limit" for metadata over a default cap of `read`, which could not read it
+ *   back
  * @example
  *   def e as exif.Exif init exif.removeGps(exif.read($img));
  *   $img = exif.write($img, $e);
  */
-export func write(data as bytes, x as Exif) {
+export func write(data as bytes, x as Exif) as bytes {
     return replace($data, render($x));
 }
 
@@ -203,7 +206,7 @@ export func write(data as bytes, x as Exif) {
  * @return {bytes} the image without its EXIF segment or chunk
  * @throws {ExifError} for an unknown or malformed image
  */
-export func strip(data as bytes) {
+export func strip(data as bytes) as bytes {
     return replace($data, binary.make(0));
 }
 
@@ -243,7 +246,7 @@ func removeQuietly(path as string) {
  * @throws {ExifError} as `write`
  * @throws {Error} the `fs` error when the file cannot be read or replaced
  */
-export func writeFile(path as string, x as Exif) {
+export func writeFile(path as string, x as Exif) as null {
     replaceFile($path, write(fs.readBytes($path), $x));
 }
 
@@ -254,6 +257,6 @@ export func writeFile(path as string, x as Exif) {
  * @throws {ExifError} as `strip`
  * @throws {Error} the `fs` error when the file cannot be read or replaced
  */
-export func stripFile(path as string) {
+export func stripFile(path as string) as null {
     replaceFile($path, strip(fs.readBytes($path)));
 }

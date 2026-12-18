@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - readers for the common questions: orientation, location, dates,
 # and a printable form of any entry.
@@ -57,7 +57,8 @@ export func hasGps(x as Exif) {
  * @param positive {string} the reference for a positive value, `"N"` or `"E"`
  * @param negative {string} the reference for a negative value, `"S"` or `"W"`
  * @return {float} the degrees
- * @throws {ExifError} for a value that is not three rationals, a zero denominator, or an unknown reference
+ * @throws {ExifError} for a value that is not three rationals, a zero denominator, or an unknown
+ *   reference
  */
 func degrees(x as Exif, tag as string, positive as string, negative as string) {
     def rs as list of Rational init rationals($x, $tag);

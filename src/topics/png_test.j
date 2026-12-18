@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - white-box tests for the png topic.
 # Spliced into exif_test.j via include - run with:
@@ -41,7 +41,8 @@ func testPngRefusesMalformedChunks() {
     testing.assertThrowsArgs("read", [$img[0..20]], "exif");
     def noIhdr as bytes init binary.concat($img[0..8], $img[33..len($img)]);
     testing.assertThrowsArgs("read", [$noIhdr], "exif");
-    def huge as bytes init binary.join([$img[0..33], fxBytes([0x80, 0, 0, 0]), $img[37..len($img)]]);
+    def huge as bytes init
+        binary.join([$img[0..33], fxBytes([0x80, 0, 0, 0]), $img[37..len($img)]]);
     testing.assertThrowsArgs("read", [$huge], "exif");
 }
 

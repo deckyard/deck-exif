@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - the TIFF structure: parse a payload into an Exif, render one back.
 # Spliced into exif.j via include - not a standalone module.
@@ -29,7 +29,8 @@ def struct Payload {
  *
  * @field entries {list of Entry} the entries, without the structural tags
  * @field next {int} the next-IFD offset, 0 for none
- * @field pointers {map of int to int} structural tag to its value (IFD pointers, thumbnail offset and length)
+ * @field pointers {map of int to int} structural tag to its value (IFD pointers, thumbnail offset
+ *   and length)
  * @field bytesUsed {int} the value bytes its entries decoded
  * @field numbersUsed {int} the numbers its entries decoded
  */
@@ -218,7 +219,8 @@ func readSub(data as bytes, p as Payload, ifd as string, offset as int, seen as 
  * @param ifd {string} its name
  * @param offset {int} its offset from the TIFF header
  * @param seen {list of int} IFD offsets already read
- * @return {IfdRead} the entries, next link and structural values; `pointers[-1]` is the IFD's own offset
+ * @return {IfdRead} the entries, next link and structural values; `pointers[-1]` is the IFD's own
+ *   offset
  * @throws {ExifError} for a malformed IFD
  * @throws {Error} kind "limit" when a cap is reached
  */
@@ -367,7 +369,8 @@ func isPointerTag(tag as int) {
  * @param p {Payload} the payload
  * @param ifd1 {IfdRead} IFD1 as read
  * @return {bytes} the JPEG, empty when IFD1 has no thumbnail location
- * @throws {ExifError} when only one of offset and length is there, or the bytes run past the payload
+ * @throws {ExifError} when only one of offset and length is there, or the bytes run past the
+ *   payload
  */
 func thumbnailOf(data as bytes, p as Payload, ifd1 as IfdRead) {
     def none as bytes;
@@ -569,7 +572,8 @@ func encodeValue(e as Entry, order as string) {
  *
  * @param x {Exif} the metadata
  * @return {bytes} the payload, starting `II*\0` or `MM\0*`
- * @throws {ExifError} for an entry that does not check out, a tag twice in one IFD, or an unknown byte order
+ * @throws {ExifError} for an entry that does not check out, a tag twice in one IFD, or an unknown
+ *   byte order
  * @throws {Error} kind "limit" for a value, thumbnail, IFD or payload over a default cap of `parse`
  */
 export func render(x as Exif) {
