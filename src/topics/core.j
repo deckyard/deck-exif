@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - errors, caps and the byte-level helpers every other topic uses.
 # Spliced into exif.j via include - not a standalone module.
@@ -32,7 +32,8 @@ def const UINT32_MAX as int init 4294967295;
  *
  * @field kind {string} always `"exif"`
  * @field message {string} `exif: ` and what went wrong
- * @field offset {int} the byte offset in the input where the problem is, `-1` when there is none (a bad argument)
+ * @field offset {int} the byte offset in the input where the problem is, `-1` when there is none (a
+ *   bad argument)
  */
 export def struct ExifError {
     kind as string,
@@ -141,8 +142,8 @@ func need(offset as int, count as int, end as int, what as string) {
 /**
  * The bytes of an unsigned (or two's complement) integer.
  *
- * The one place integers are written; switch it to a `binary` writer once
- * the library has one (roadmap M29.54).
+ * The one place integers are written; `binary.fromInt` / `fromUint` can
+ * replace it.
  *
  * @param order {string} `"le"` or `"be"`
  * @param value {int} the value; only its low `size` bytes are written

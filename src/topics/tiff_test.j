@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - white-box tests for the tiff topic.
 # Spliced into exif_test.j via include - run with:
@@ -290,7 +290,7 @@ func testRenderRefuses() {
 }
 
 func testRenderRefusesWhatParseCaps() {
-    # render used to write these, and parse then refused its own output
+    # render must not write what parse would refuse as its own output
     def big as Exif init setRaw(empty("le"), "MakerNote", binary.make(MAX_VALUE_BYTES + 1));
     testing.assertThrowsArgs("render", [$big], "limit");
     def atCap as Exif init setRaw(empty("le"), "MakerNote", binary.make(MAX_VALUE_BYTES));
@@ -483,8 +483,8 @@ func fxShared(n as int, type as int, count as int, size as int) {
 }
 
 func testParseCapsWhatValuesDecodeTo() {
-    # one 1 MiB BYTE value used to take 2 GB of memory, and values sharing
-    # their bytes multiplied that within the payload cap
+    # one 1 MiB BYTE value would take 2 GB of memory uncapped, and values
+    # sharing their bytes multiply that within the payload cap
     testing.assertThrowsArgs("parse", [fxShared(1, 1, MAX_NUMBERS + 1, 1)], "limit");
     testing.assertThrowsArgs("parse", [fxShared(3, 3, MAX_NUMBERS // 2, 2)], "limit");
     testing.assertThrowsArgs("parse", [fxShared(2, 5, MAX_NUMBERS // 4 + 1, 8)], "limit");

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # exif - white-box tests for the webp topic.
 # Spliced into exif_test.j via include - run with:
@@ -118,7 +118,7 @@ func testWebpRefuses() {
 
 func testWebpRefusesAShortVp8x() {
     # VP8X of size 0: its flags byte would be the next chunk's first byte,
-    # which write used to overwrite ("VP8 " became "^P8 ")
+    # which write must not overwrite ("VP8 " would become "^P8 ")
     def lossy as bytes init fxWebp();
     def img as bytes init binary.join([
         $lossy[0..12],
