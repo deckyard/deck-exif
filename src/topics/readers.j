@@ -50,23 +50,29 @@ export func hasGps(x as Exif) {
 }
 
 /**
- * Degrees, minutes and seconds as decimal degrees, signed by the reference.
+ * Degrees, minutes and seconds as decimal degrees, signed by the reference
+ * and checked against the range.
  *
  * @param x {Exif} the metadata
  * @param tag {string} `"GPSLatitude"` or `"GPSLongitude"`
  * @param positive {string} the reference for a positive value, `"N"` or `"E"`
  * @param negative {string} the reference for a negative value, `"S"` or `"W"`
+ * @param limit {float} the largest value, 90 or 180
  * @return {float} the degrees
- * @throws {ExifError} for a value that is not three rationals, a zero denominator, or an unknown
- *   reference
+ * @throws {ExifError} for a value that is not three rationals, a zero denominator, a value out of
+ *   range, or an unknown reference
  */
-func degrees(x as Exif, tag as string, positive as string, negative as string) {
+func degrees(x as Exif, tag as string, positive as string, negative as string, limit as float) {
     def rs as list of Rational init rationals($x, $tag);
     if (len($rs) != 3) {
         fail($tag + " must be three rationals (degrees, minutes, seconds)");
     }
     def v as float init ratio($rs[0], $tag) + ratio($rs[1], $tag) / 60.0 +
         ratio($rs[2], $tag) / 3600.0;
+    if ($v < 0.0 or $v > $limit) {
+        fail($tag + " must be 0 to " + convert.toString($limit) + " degrees, got " +
+            convert.toString($v));
+    }
     def ref as string init text($x, $tag + "Ref");
     if ($ref == $negative) {
         return -$v;
@@ -82,7 +88,7 @@ func degrees(x as Exif, tag as string, positive as string, negative as string) {
  *
  * @param x {Exif} the metadata
  * @return {Gps} the position
- * @throws {ExifError} when the position is missing or malformed
+ * @throws {ExifError} when the position is missing, malformed or out of range
  * @example
  *   if (exif.hasGps($e)) {
  *       def g as exif.Gps init exif.gps($e);
@@ -91,8 +97,8 @@ func degrees(x as Exif, tag as string, positive as string, negative as string) {
  */
 export func gps(x as Exif) {
     def out as Gps init Gps{
-        latitude: degrees($x, "GPSLatitude", "N", "S"),
-        longitude: degrees($x, "GPSLongitude", "E", "W"),
+        latitude: degrees($x, "GPSLatitude", "N", "S", 90.0),
+        longitude: degrees($x, "GPSLongitude", "E", "W", 180.0),
         altitude: 0.0,
         hasAltitude: false
     };
@@ -220,9 +226,21 @@ func offsetText(seconds as int) {
 }
 
 /**
+ * Whether an offset text is the standard's "unknown": spaces, or spaces
+ * around the colon.
+ *
+ * @param s {string} the text of an `OffsetTime*` tag
+ * @return {bool} true when it states no offset
+ */
+func isBlankOffset(s as string) {
+    return strings.trimSet($s, " :") == "";
+}
+
+/**
  * A date and time tag as a time. The zone is the matching `OffsetTime*`
- * tag when the image has one, else `zone`: EXIF times are the camera's
- * local time, and only the caller knows which zone that was. The matching
+ * tag when the image has one that is not blank (`   :  `, the standard's
+ * "unknown"), else `zone`: EXIF times are the camera's local time, and only
+ * the caller knows which zone that was. The matching
  * `SubSecTime*` tag adds the fraction of a second; a blank one (spaces
  * only, the standard's "unknown") adds nothing.
  *
@@ -256,7 +274,7 @@ export func dateTime(x as Exif, tag as string, zone as time.Zone) {
     }
     def p as list of string init dateParts(text($x, $tag), $tag);
     def offset as string init offsetText($zone.offset);
-    if (has($x, $offsetTag)) {
+    if (has($x, $offsetTag) and not isBlankOffset(text($x, $offsetTag))) {
         $offset = text($x, $offsetTag);
         if (not regex.matches('^[+-]\d{2}:\d{2}$', $offset)) {
             fail($offsetTag + " is not \"+HH:MM\": \"" + $offset + "\"");

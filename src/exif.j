@@ -50,7 +50,6 @@ use math;
 use regex;
 use strings;
 use time;
-use uuid;
 
 include "topics/core.j";
 include "topics/tags.j";

@@ -216,3 +216,25 @@ func testDescribe() {
         describe(makeEntry("Artist", TYPE_ASCII, Value.Ascii{data: fxBytes([0xFC, 0])})),
         "fc 00");
 }
+
+# A blank OffsetTime is the standard's "unknown", and cameras write it.
+func testDateTimeIgnoresABlankOffsetTime() {
+    def x as Exif init setText(empty("le"), "DateTimeOriginal", "2026:01:01 10:00:00");
+    def zone as time.Zone init time.zone(3600, "CET");
+    def plain as time.Time init dateTime($x, "DateTimeOriginal", $zone);
+    for (def blank in ["", "      ", "   :  "]) {
+        testing.assertEqual(
+            dateTime(setText($x, "OffsetTimeOriginal", $blank), "DateTimeOriginal", $zone),
+            $plain);
+    }
+}
+
+func testGpsRefusesAPositionOutOfRange() {
+    def x as Exif init setGps(empty("be"), 90.0, -180.0);
+    testing.assertEqual(gps($x).latitude, 90.0);
+    testing.assertEqual(gps($x).longitude, -180.0);
+    def zero as Rational init Rational{num: 0, den: 1};
+    def far as list of Rational init [Rational{num: 181, den: 1}, $zero, $zero];
+    testing.assertThrowsArgs("gps", [setRationals($x, "GPSLatitude", $far)], "exif");
+    testing.assertThrowsArgs("gps", [setRationals($x, "GPSLongitude", $far)], "exif");
+}

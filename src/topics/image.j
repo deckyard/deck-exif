@@ -212,17 +212,36 @@ export func strip(data as bytes) as bytes {
 
 /**
  * Replace a file's content atomically: write a temporary file beside it,
- * then rename it over.
+ * then rename it over. The file keeps its permission bits; the temporary
+ * file is its owner's alone until the content is complete.
  *
  * @param path {string} the file
  * @param data {bytes} the new content
  * @throws {Error} the `fs` error when writing or renaming fails; the temporary file is removed
  */
 func replaceFile(path as string, data as bytes) {
-    def temp as string init $path + "." + uuid.v4() + ".exiftmp";
+    def temp as string init tempBeside($path);
     errdefer removeQuietly($temp);
-    fs.writeNew($temp, $data);
+    fs.writeBytes($temp, $data);
+    fs.chmod($temp, fs.stat($path).mode & 0o777);
     fs.rename($temp, $path);
+}
+
+/**
+ * Create an empty temporary file in a file's directory, readable by its owner
+ * only.
+ *
+ * @param path {string} the file
+ * @return {string} the temporary file's path
+ * @throws {Error} the `fs` error when it cannot be created
+ */
+func tempBeside(path as string) {
+    def slash as int init strings.lastIndexOf($path, "/");
+    def dir as string init ".";
+    if ($slash >= 0) {
+        $dir = $path[..$slash + 1];
+    }
+    return fs.makeTempFile($dir, ".exif-", ".tmp");
 }
 
 /**
@@ -239,7 +258,8 @@ func removeQuietly(path as string) {
 }
 
 /**
- * Write `x` into an image file, replacing it atomically.
+ * Write `x` into an image file, replacing it atomically. The file keeps its
+ * permission bits.
  *
  * @param path {string} a JPEG, PNG or WebP file
  * @param x {Exif} the metadata
@@ -251,7 +271,8 @@ export func writeFile(path as string, x as Exif) as null {
 }
 
 /**
- * Remove the EXIF of an image file, replacing it atomically.
+ * Remove the EXIF of an image file, replacing it atomically. The file keeps
+ * its permission bits.
  *
  * @param path {string} a JPEG, PNG or WebP file
  * @throws {ExifError} as `strip`

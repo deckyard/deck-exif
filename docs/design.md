@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -107,8 +104,9 @@ Not in scope:
   even), which `binary.fromFloat` could replace the same way.
 - **Files are replaced atomically.** `writeFile` and `stripFile` write a
   temporary file beside the target and rename it over, so a crash never
-  leaves half an image. A symlinked target becomes a regular file, and the
-  file gets the default mode of a new file rather than the old one's.
+  leaves half an image. The file keeps its permission bits, and the temporary
+  file is readable by its owner only until it is complete, so a private photo
+  stays private. A symlinked target becomes a regular file.
 - **No EXIF is an empty `Exif`, not an error.** `read` of an image without
   EXIF returns `empty("be")`, ready for the setters and `write`; `hasExif`
   tells the two cases apart.

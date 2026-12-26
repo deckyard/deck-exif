@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Reading, changing and removing
 
 ## Reading
@@ -49,8 +46,8 @@ def fix as time.Time init exif.gpsTime($e);           # UTC
 EXIF date and time tags are the camera's local time. `dateTime` uses the
 offset tag that matches the one read (`OffsetTimeOriginal` for
 `DateTimeOriginal`, `OffsetTimeDigitized` for `DateTimeDigitized`,
-`OffsetTime` for `DateTime`) when the image has it, and the zone you pass
-otherwise.
+`OffsetTime` for `DateTime`) when the image has it and it is not blank (some
+cameras write `   :  ` for "unknown"), and the zone you pass otherwise.
 
 ## Changing
 
@@ -67,7 +64,8 @@ $e = exif.remove($e, "Software");
 fs.writeBytes("photo.jpg", exif.write($img, $e));
 ```
 
-`writeFile(path, e)` does the same on a file and replaces it atomically. A
+`writeFile(path, e)` does the same on a file, replaces it atomically and
+keeps its permission bits. A
 tag outside the table, or a type the setters do not choose, goes through
 `makeEntry`:
 

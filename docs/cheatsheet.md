@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Cheatsheet
 
 Every export of `@deckyard/exif`, by topic, called through the import alias:
@@ -27,8 +24,8 @@ number (`"gps:0x0002"`, `"exif:42036"`).
 | Signature | Returns | Does |
 |---|---|---|
 | `readFile(path)` | `Exif` | `read` of a file. |
-| `writeFile(path, x)` | `null` | `write` into a file, replaced atomically (temporary file and rename). |
-| `stripFile(path)` | `null` | `strip` a file, replaced atomically. |
+| `writeFile(path, x)` | `null` | `write` into a file, replaced atomically (temporary file and rename); keeps its permission bits. |
+| `stripFile(path)` | `null` | `strip` a file, the same way. |
 
 ## Payloads
 
@@ -123,7 +120,7 @@ number (`"gps:0x0002"`, `"exif:42036"`).
 |---|---|---|
 | `orientation(x)` | `int` | `Orientation`, 1 to 8. |
 | `hasGps(x)` | `bool` | Whether latitude and longitude with their references are present. |
-| `gps(x)` | `Gps` | The position in decimal degrees. |
+| `gps(x)` | `Gps` | The position in decimal degrees; throws when it is out of range. |
 | `setGps(x, latitude, longitude)` | `Exif` | Write latitude and longitude (and `GPSVersionID` when missing). |
 | `gpsTime(x)` | `time.Time` | `GPSDateStamp` and `GPSTimeStamp`, in UTC. |
 | `dateTime(x, tag, zone)` | `time.Time` | `DateTimeOriginal`, `DateTimeDigitized` or `DateTime`, in its `OffsetTime*` zone, else `zone`; with `SubSecTime*`. |

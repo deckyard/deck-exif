@@ -125,6 +125,29 @@ func testFiles() {
     }
 }
 
+func testFilesKeepTheirPermissionBits() {
+    def dir as string init fs.makeTempDir();
+    defer fs.removeAll($dir);
+    def file as string init path.join($dir, "photo.jpg");
+    for (def mode in [0o600, 0o640, 0o400]) {
+        fs.writeBytes($file, fxJpeg());
+        fs.chmod($file, $mode);
+        writeFile($file, fxExif());
+        testing.assertEqual(fs.stat($file).mode & 0o777, $mode);
+        stripFile($file);
+        testing.assertEqual(fs.stat($file).mode & 0o777, $mode);
+        fs.remove($file);
+    }
+}
+
+func testTheTemporaryFileIsPrivate() {
+    def dir as string init fs.makeTempDir();
+    defer fs.removeAll($dir);
+    def temp as string init tempBeside(path.join($dir, "photo.jpg"));
+    testing.assertEqual(fs.stat($temp).mode & 0o777, 0o600);
+    testing.assertEqual(fs.list($dir), [path.base($temp)]);
+}
+
 func testRemoveQuietly() {
     removeQuietly("/nonexistent/exif-test-file");
 }
