@@ -9,5 +9,6 @@
 # Reference
 
 - [Cheatsheet](cheatsheet.md)
+- [Examples](examples.md)
 - [Tag table](tags.md)
 - [Design](design.md)
