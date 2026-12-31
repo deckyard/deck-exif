@@ -93,3 +93,34 @@ func testJpegRefusesAnOversizedPayload() {
     # PNG and WebP have no such limit
     testing.assertEqual(read(write(fxPng(), $x)), $x);
 }
+
+# `count` copies of a piece, by doubling.
+func fxRepeat(piece as bytes, count as int) {
+    def out as bytes init $piece;
+    while (len($out) < len($piece) * $count) {
+        $out = binary.concat($out, $out);
+    }
+    return $out[0..len($piece) * $count];
+}
+
+func testJpegSegmentCap() {
+    def img as bytes init fxJpeg();
+    def filler as bytes init fxRepeat(fxBytes([0xFF, 0xE5, 0, 2]), MAX_SEGMENTS);
+    def many as bytes init binary.join([$img[0..2], $filler, $img[2..len($img)]]);
+    testing.assertThrowsArgs("hasExif", [$many], "limit");
+    testing.assertThrowsArgs("strip", [$many], "limit");
+    testing.assertFalse(
+        hasExif(binary.join([$img[0..2], $filler[0..4 * 1000], $img[2..len($img)]])));
+}
+
+func testJpegFillBytes() {
+    def img as bytes init write(fxJpeg(), fxExif());
+    # around the block size, and far over it
+    for (def n in [1, 4094, 4095, 4096, 4097, 8192, 3000000]) {
+        def fill as bytes init binary.make($n, 0xFF);
+        def padded as bytes init binary.join([$img[0..2], $fill, $img[2..len($img)]]);
+        testing.assertEqual(read($padded), fxExif());
+        testing.assertEqual(jpegLocate($padded).end, jpegLocate($img).end + $n);
+        testing.assertThrowsArgs("jpegLocate", [$padded[0..$n + 2]], "exif");
+    }
+}

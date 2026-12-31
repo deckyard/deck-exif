@@ -120,7 +120,7 @@ number (`"gps:0x0002"`, `"exif:42036"`).
 |---|---|---|
 | `orientation(x)` | `int` | `Orientation`, 1 to 8. |
 | `hasGps(x)` | `bool` | Whether latitude and longitude with their references are present. |
-| `gps(x)` | `Gps` | The position in decimal degrees; throws when it is out of range. |
+| `gps(x)` | `Gps` | The position in decimal degrees; throws when it is out of range, or minutes or seconds are not below 60. |
 | `setGps(x, latitude, longitude)` | `Exif` | Write latitude and longitude (and `GPSVersionID` when missing). |
 | `gpsTime(x)` | `time.Time` | `GPSDateStamp` and `GPSTimeStamp`, in UTC. |
 | `dateTime(x, tag, zone)` | `time.Time` | `DateTimeOriginal`, `DateTimeDigitized` or `DateTime`, in its `OffsetTime*` zone, else `zone`; with `SubSecTime*`. |
@@ -150,6 +150,7 @@ number (`"gps:0x0002"`, `"exif:42036"`).
 | `MAX_ENTRIES` | `1000` | Default cap on the entries of one IFD. |
 | `MAX_VALUE_BYTES` | `1048576` | Default cap on one value (and the thumbnail). |
 | `MAX_NUMBERS` | `65536` | Cap on the numbers all values decode to; fixed. |
+| `MAX_SEGMENTS` | `100000` | Cap on the segments or chunks of one image; fixed. |
 
 ## Errors and options
 

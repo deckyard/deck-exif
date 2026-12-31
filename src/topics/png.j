@@ -14,6 +14,7 @@ def const PNG_MAX_CHUNK as int init 2147483647;
  * @param data {bytes} the image, starting with the PNG signature
  * @return {Segment} where the chunk is, and where a new one goes (after `IHDR`)
  * @throws {ExifError} for a truncated or malformed chunk, two `eXIf` chunks, or a wrong `eXIf` CRC
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` chunks
  */
 func pngLocate(data as bytes) {
     def n as int init len($data);
@@ -22,7 +23,10 @@ func pngLocate(data as bytes) {
     def endType as bytes init ascii("IEND");
     def pos as int init 8;
     def first as bool init true;
+    def count as int init 0;
     while (true) {
+        $count = $count + 1;
+        capSegments($count, "PNG chunks");
         need($pos, 8, $n, "PNG chunk");
         def length as int init binary.readUint("be", $data, $pos, 4);
         if ($length > PNG_MAX_CHUNK) {

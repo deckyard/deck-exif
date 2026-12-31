@@ -95,6 +95,7 @@ export func format(data as bytes) as string {
  * @param kind {string} its container, from `format`
  * @return {Segment} where the EXIF is
  * @throws {ExifError} for a malformed container
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` segments or chunks
  */
 func locate(data as bytes, kind as string) {
     match ($kind) {
@@ -111,6 +112,7 @@ func locate(data as bytes, kind as string) {
  * @param payload {bytes} the new payload
  * @return {bytes} the new image
  * @throws {ExifError} for a malformed container, or a payload the container cannot hold
+ * @throws {Error} kind "limit" as `locate`
  */
 func replace(data as bytes, payload as bytes) {
     def kind as string init format($data);
@@ -128,6 +130,7 @@ func replace(data as bytes, payload as bytes) {
  * @param data {bytes} a JPEG, PNG or WebP image
  * @return {bool} true when it has an EXIF segment or chunk
  * @throws {ExifError} for an unknown or malformed container
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` segments or chunks
  */
 export func hasExif(data as bytes) as bool {
     return locate($data, format($data)).found;
@@ -190,7 +193,7 @@ export func readFile(path as string) as Exif {
  * @throws {ExifError} for a malformed image, an entry that does not check out, or a payload too
  *   large for the container
  * @throws {Error} kind "limit" for metadata over a default cap of `read`, which could not read it
- *   back
+ *   back, or an image of more than `MAX_SEGMENTS` segments or chunks
  * @example
  *   def e as exif.Exif init exif.removeGps(exif.read($img));
  *   $img = exif.write($img, $e);
@@ -205,6 +208,7 @@ export func write(data as bytes, x as Exif) as bytes {
  * @param data {bytes} a JPEG, PNG or WebP image
  * @return {bytes} the image without its EXIF segment or chunk
  * @throws {ExifError} for an unknown or malformed image
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` segments or chunks
  */
 export func strip(data as bytes) as bytes {
     return replace($data, binary.make(0));
@@ -212,8 +216,9 @@ export func strip(data as bytes) as bytes {
 
 /**
  * Replace a file's content atomically: write a temporary file beside it,
- * then rename it over. The file keeps its permission bits; the temporary
- * file is its owner's alone until the content is complete.
+ * flush it to the storage device, then rename it over. The file keeps its
+ * permission bits; the temporary file is its owner's alone until the content
+ * is complete.
  *
  * @param path {string} the file
  * @param data {bytes} the new content
@@ -222,9 +227,55 @@ export func strip(data as bytes) as bytes {
 func replaceFile(path as string, data as bytes) {
     def temp as string init tempBeside($path);
     errdefer removeQuietly($temp);
-    fs.writeBytes($temp, $data);
+    writeSynced($temp, $data);
     fs.chmod($temp, fs.stat($path).mode & 0o777);
     fs.rename($temp, $path);
+    syncName($path);
+}
+
+/**
+ * Write a file and flush it to the storage device.
+ *
+ * @param path {string} the file
+ * @param data {bytes} its content
+ * @throws {Error} the `fs` error when writing or flushing fails
+ */
+func writeSynced(path as string, data as bytes) {
+    def f as fs.File init fs.open($path, "write");
+    defer fs.close($f);
+    fs.writeBytes($f, $data);
+    fs.sync($f);
+}
+
+/**
+ * Flush the directory entry of a file that was just renamed.
+ *
+ * Not every file system can flush a directory (a VirtualBox or network share
+ * refuses it). The file is complete by then, and a crash leaves either it or
+ * the one it replaced, so the refusal is not an error.
+ *
+ * @param path {string} the renamed file
+ */
+func syncName(path as string) {
+    try {
+        fs.syncDir(directoryOf($path));
+    } catch (e) {
+        return;
+    }
+}
+
+/**
+ * The directory of a file.
+ *
+ * @param path {string} the file
+ * @return {string} the directory, `"."` for a bare name
+ */
+func directoryOf(path as string) {
+    def slash as int init strings.lastIndexOf($path, "/");
+    if ($slash < 0) {
+        return ".";
+    }
+    return $path[..$slash + 1];
 }
 
 /**
@@ -236,12 +287,7 @@ func replaceFile(path as string, data as bytes) {
  * @throws {Error} the `fs` error when it cannot be created
  */
 func tempBeside(path as string) {
-    def slash as int init strings.lastIndexOf($path, "/");
-    def dir as string init ".";
-    if ($slash >= 0) {
-        $dir = $path[..$slash + 1];
-    }
-    return fs.makeTempFile($dir, ".exif-", ".tmp");
+    return fs.makeTempFile(directoryOf($path), ".exif-", ".tmp");
 }
 
 /**

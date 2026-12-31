@@ -103,8 +103,9 @@ Not in scope:
   floor). Floats are encoded by `floatBits` (IEEE 754, round half to
   even), which `binary.fromFloat` could replace the same way.
 - **Files are replaced atomically.** `writeFile` and `stripFile` write a
-  temporary file beside the target and rename it over, so a crash never
-  leaves half an image. The file keeps its permission bits, and the temporary
+  temporary file beside the target, flush it (`fs.sync`) and rename it over,
+  then flush the directory where the file system can, so a crash or a power
+  loss never leaves half an image. The file keeps its permission bits, and the temporary
   file is readable by its owner only until it is complete, so a private photo
   stays private. A symlinked target becomes a regular file.
 - **No EXIF is an empty `Exif`, not an error.** `read` of an image without
@@ -132,7 +133,8 @@ What is refused, rather than guessed:
 - two EXIF segments or chunks in one image, a PNG `eXIf` with a wrong CRC,
   a WebP `EXIF` chunk without the `VP8X` flag (or the flag without a chunk),
   an `EXIF` chunk in a simple-format WebP, a RIFF size that does not match
-  the file;
+  the file, a `VP8 ` frame of width or height 0 when `write` has to extend it;
+- a GPS position whose minutes or seconds are not 0 to below 60 (`gps`);
 - a payload too large for its container (a JPEG APP1 segment holds at most
   65,527 bytes of EXIF).
 
@@ -149,6 +151,7 @@ NUL, bytes after a PNG's `IEND` (copied unchanged).
 | bytes of one value (`count` x type size), and the thumbnail | 1 MiB (`maxValueBytes`) | `"limit"` |
 | bytes all values decode to | the payload cap (`maxBytes`) | `"limit"` |
 | numbers all values decode to (integers, rational parts, floats) | 65,536, fixed | `"limit"` |
+| segments (JPEG, before the scan) or chunks (PNG, WebP) of an image | 100,000, fixed | `"limit"` |
 
 `readWith` and `parseWith` take `Options`; a zero field keeps the default,
 a negative one or one above the default is an `"exif"` error (the caps only

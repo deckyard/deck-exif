@@ -57,6 +57,24 @@ func testGpsAltitude() {
         "exif");
 }
 
+# The position with another latitude, each part over `den`.
+func fxLatitude(d as int, m as int, s as int, den as int) {
+    return setRationals(
+        fxGpsExif("N", "E"),
+        "GPSLatitude",
+        [Rational{num: $d, den: $den}, Rational{num: $m, den: $den}, Rational{num: $s, den: $den}]);
+}
+
+func testGpsMinutesAndSecondsAreBelow60() {
+    testing.assertTrue(math.abs(gps(fxLatitude(4800, 1250, 0, 100)).latitude - 48.2083333) < 1e-6);
+    testing.assertTrue(gps(fxLatitude(4800, 5999, 5999, 100)).latitude < 49.1);
+    testing.assertEqual(gps(fxLatitude(90, 0, 0, 1)).latitude, 90.0);
+    for (def bad in [[0, 5000, 0], [48, 60, 0], [48, 0, 60], [90, 0, 1]]) {
+        def x as Exif init fxLatitude($bad[0], $bad[1], $bad[2], 1);
+        testing.assertThrowsArgs("gps", [$x], "exif");
+    }
+}
+
 func testGpsRefuses() {
     testing.assertThrowsArgs("gps", [fxGpsExif("X", "E")], "exif");
     testing.assertThrowsArgs("gps", [fxGpsExif("N", "N")], "exif");

@@ -52,3 +52,14 @@ func testPngKeepsBytesAfterIend() {
     testing.assertEqual($out[len($out) - 3..len($out)], fxBytes([1, 2, 3]));
     testing.assertEqual(strip($out), $img);
 }
+
+func testPngChunkCap() {
+    def img as bytes init fxPng();
+    # IHDR ends at 33; the empty chunks go after it
+    def chunk as bytes init binary.concat(binary.make(4), encoding.encode("utf-8", "tEXt"));
+    def filler as bytes init fxRepeat(binary.concat($chunk, binary.make(4)), MAX_SEGMENTS);
+    def many as bytes init binary.join([$img[0..33], $filler, $img[33..len($img)]]);
+    testing.assertThrowsArgs("hasExif", [$many], "limit");
+    testing.assertFalse(
+        hasExif(binary.join([$img[0..33], $filler[0..12 * 1000], $img[33..len($img)]])));
+}

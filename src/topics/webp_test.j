@@ -142,3 +142,31 @@ func testWebpRefusesABadBitstreamHeader() {
     $lossless[20] = 0;
     testing.assertThrowsArgs("write", [$lossless, fxExif()], "exif");
 }
+
+func testWebpVp8FrameWithoutASize() {
+    for (def at in [26, 28]) {
+        def img as bytes init fxB64(WEBP_LOSSY_BASE64);
+        $img[$at] = 0;
+        $img[$at + 1] = 0;
+        testing.assertFalse(hasExif($img));
+        try {
+            write($img, fxExif());
+            testing.assertTrue(false);
+        } catch (e) {
+            testing.assertEqual(fxCaught($e).offset, 26);
+        }
+    }
+}
+
+func testWebpChunkCap() {
+    def img as bytes init fxWebp();
+    def many as bytes init binary.join([
+        $img,
+        fxRepeat(encoding.encode("utf-8", "JUNK\0\0\0\0"), MAX_SEGMENTS)
+    ]);
+    def size as bytes init uintBytes("le", len($many) - 8, 4);
+    for (def i in 0..4) {
+        $many[4 + $i] = $size[$i];
+    }
+    testing.assertThrowsArgs("hasExif", [$many], "limit");
+}

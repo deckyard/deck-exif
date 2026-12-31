@@ -8,6 +8,9 @@
 /** The largest EXIF payload one APP1 segment holds: 65535 minus the length field and `Exif\0\0`. */
 def const JPEG_MAX_PAYLOAD as int init 65527;
 
+/** How many fill bytes `skipFill` compares at once. */
+def const FILL_BLOCK as int init 4096;
+
 /**
  * Find the EXIF segment of a JPEG: walk the marker segments from `SOI` to
  * the start of scan.
@@ -15,6 +18,7 @@ def const JPEG_MAX_PAYLOAD as int init 65527;
  * @param data {bytes} the image, starting `FF D8`
  * @return {Segment} where the segment is, and where a new one goes
  * @throws {ExifError} for a truncated or malformed header, or two EXIF segments
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` segments
  */
 func jpegLocate(data as bytes) {
     def n as int init len($data);
@@ -23,6 +27,7 @@ func jpegLocate(data as bytes) {
     $exifId[] = 0;
     $exifId[] = 0;
     def pos as int init 2;
+    def count as int init 0;
     while (true) {
         if ($pos + 1 >= $n) {
             failAt("truncated JPEG: no start of scan", $pos);
@@ -31,9 +36,7 @@ func jpegLocate(data as bytes) {
             failAt("JPEG: expected a marker", $pos);
         }
         def start as int init $pos;
-        while ($pos + 1 < $n and $data[$pos + 1] == 0xFF) {
-            $pos = $pos + 1;
-        }
+        $pos = skipFill($data, $pos);
         if ($pos + 1 >= $n) {
             failAt("truncated JPEG: no start of scan", $pos);
         }
@@ -47,6 +50,8 @@ func jpegLocate(data as bytes) {
                     " before the start of scan",
                 $pos);
         }
+        $count = $count + 1;
+        capSegments($count, "JPEG segments");
         need($pos + 2, 2, $n, "JPEG segment");
         def length as int init binary.readUint("be", $data, $pos + 2, 2);
         if ($length < 2) {
@@ -69,6 +74,29 @@ func jpegLocate(data as bytes) {
         }
         $pos = $end;
     }
+}
+
+/**
+ * Skip the fill bytes (`FF`) before a marker, a block at a time while the
+ * run is long.
+ *
+ * @param data {bytes} the image
+ * @param pos {int} the position of an `FF`
+ * @return {int} the position of the last `FF` of the run
+ */
+func skipFill(data as bytes, pos as int) {
+    def n as int init len($data);
+    def at as int init $pos;
+    if ($at + FILL_BLOCK < $n and $data[$at + 1] == 0xFF) {
+        def block as bytes init binary.make(FILL_BLOCK, 0xFF);
+        while ($at + FILL_BLOCK < $n and hasAt($data, $at + 1, $block)) {
+            $at = $at + FILL_BLOCK;
+        }
+    }
+    while ($at + 1 < $n and $data[$at + 1] == 0xFF) {
+        $at = $at + 1;
+    }
+    return $at;
 }
 
 /**

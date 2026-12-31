@@ -51,7 +51,8 @@ export func hasGps(x as Exif) {
 
 /**
  * Degrees, minutes and seconds as decimal degrees, signed by the reference
- * and checked against the range.
+ * and checked against the range. Each part may have a fraction, as in the
+ * common form of degrees and decimal minutes with 0 seconds.
  *
  * @param x {Exif} the metadata
  * @param tag {string} `"GPSLatitude"` or `"GPSLongitude"`
@@ -60,16 +61,22 @@ export func hasGps(x as Exif) {
  * @param limit {float} the largest value, 90 or 180
  * @return {float} the degrees
  * @throws {ExifError} for a value that is not three rationals, a zero denominator, a value out of
- *   range, or an unknown reference
+ *   range, minutes or seconds outside 0 to below 60, or an unknown reference
  */
 func degrees(x as Exif, tag as string, positive as string, negative as string, limit as float) {
     def rs as list of Rational init rationals($x, $tag);
     if (len($rs) != 3) {
         fail($tag + " must be three rationals (degrees, minutes, seconds)");
     }
-    def v as float init ratio($rs[0], $tag) + ratio($rs[1], $tag) / 60.0 +
-        ratio($rs[2], $tag) / 3600.0;
-    if ($v < 0.0 or $v > $limit) {
+    def whole as float init ratio($rs[0], $tag);
+    def minutes as float init ratio($rs[1], $tag);
+    def seconds as float init ratio($rs[2], $tag);
+    if ($minutes < 0.0 or $minutes >= 60.0 or $seconds < 0.0 or $seconds >= 60.0) {
+        fail($tag + " must have minutes and seconds of 0 to below 60, got " +
+            convert.toString($minutes) + " and " + convert.toString($seconds));
+    }
+    def v as float init $whole + $minutes / 60.0 + $seconds / 3600.0;
+    if ($whole < 0.0 or $v > $limit) {
         fail($tag + " must be 0 to " + convert.toString($limit) + " degrees, got " +
             convert.toString($v));
     }

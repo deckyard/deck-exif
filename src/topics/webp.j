@@ -19,6 +19,7 @@ def const WEBP_ALPHA_FLAG as int init 0x10;
  *   tells a `VP8X` file
  * @throws {ExifError} for a malformed RIFF structure, two `EXIF` chunks, or a chunk and `VP8X` flag
  *   that disagree
+ * @throws {Error} kind "limit" for more than `MAX_SEGMENTS` chunks
  */
 func webpLocate(data as bytes) {
     def n as int init len($data);
@@ -44,7 +45,10 @@ func webpLocate(data as bytes) {
         failAt("WebP: the first chunk is none of VP8, VP8L, VP8X", 12);
     }
     def pos as int init 12;
+    def count as int init 0;
     while ($pos < $n) {
+        $count = $count + 1;
+        capSegments($count, "WebP chunks");
         need($pos, 8, $n, "WebP chunk");
         def size as int init binary.readUint("le", $data, $pos + 4, 4);
         def end as int init $pos + 8 + $size + ($size % 2);
@@ -87,7 +91,7 @@ func webpLocate(data as bytes) {
  *
  * @param data {bytes} the simple-format image
  * @return {bytes} the 18-byte chunk
- * @throws {ExifError} when the `VP8 ` or `VP8L` header is malformed
+ * @throws {ExifError} when the `VP8 ` or `VP8L` header is malformed or gives no size
  */
 func vp8xFor(data as bytes) {
     def n as int init len($data);
@@ -113,6 +117,9 @@ func vp8xFor(data as bytes) {
         }
         $width = binary.readUint("le", $data, $at + 6, 2) & 0x3FFF;
         $height = binary.readUint("le", $data, $at + 8, 2) & 0x3FFF;
+        if ($width == 0 or $height == 0) {
+            failAt("WebP: the VP8 frame has no size", $at + 6);
+        }
     }
     def chunk as bytes init ascii("VP8X");
     return binary.join([

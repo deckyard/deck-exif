@@ -22,6 +22,13 @@ export def const MAX_VALUE_BYTES as int init 1048576;
  */
 export def const MAX_NUMBERS as int init 65536;
 
+/**
+ * The cap on the segments (JPEG) or chunks (PNG, WebP) walked to find the
+ * EXIF of one image. A photo has under a hundred; a PNG of 256 MiB in 8 KiB
+ * chunks has 32,768. Fixed: `Options` does not change it.
+ */
+export def const MAX_SEGMENTS as int init 100000;
+
 /** The largest unsigned 32-bit value. */
 def const UINT32_MAX as int init 4294967295;
 
@@ -84,6 +91,19 @@ func failAt(message as string, offset as int) {
  */
 func failLimit(message as string) {
     throw Error{kind: "limit", message: "exif: " + $message};
+}
+
+/**
+ * Check the number of segments or chunks walked so far.
+ *
+ * @param count {int} how many
+ * @param what {string} the container and its unit, for the message
+ * @throws {Error} kind "limit" past `MAX_SEGMENTS`
+ */
+func capSegments(count as int, what as string) {
+    if ($count > MAX_SEGMENTS) {
+        failLimit("over " + convert.toString(MAX_SEGMENTS) + " " + $what);
+    }
 }
 
 /**
